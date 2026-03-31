@@ -1,57 +1,79 @@
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { User } from "./user.model.js";
 import { env } from "../../config/env.js";
+import { User } from "./user.model.js";
 
-const generateToken = (userId) => {
-  return jwt.sign({ id: userId }, env.jwtSecret, {
-    expiresIn: env.jwtExpiresIn,
-  });
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const createError = (message, statusCode) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
 };
 
+const signToken = (userId) =>
+  jwt.sign({ sub: userId }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
+
+const sanitizeUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  createdAt: user.createdAt,
+});
+
 export const registerUser = async ({ name, email, password }) => {
-  const existingUser = await User.findOne({ email });
-  if (existingUser) {
-    const err = new Error("User already exists");
-    err.statusCode = 400;
-    throw err;
+  if (!name?.trim()) {
+    throw createError("Name is required", 400);
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
+  if (!emailRegex.test(email || "")) {
+    throw createError("A valid email is required", 400);
+  }
 
+  if (!password || password.length < 8) {
+    throw createError("Password must be at least 8 characters long", 400);
+  }
+
+  const existingUser = await User.findOne({ email: email.toLowerCase() });
+
+  if (existingUser) {
+    throw createError("An account with this email already exists", 409);
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
   const user = await User.create({
-    name,
-    email,
-    password: hashedPassword,
+    name: name.trim(),
+    email: email.toLowerCase(),
+    password: passwordHash,
   });
 
   return {
-    id: user._id,
-    name: user.name,
-    email: user.email,
-    token: generateToken(user._id),
+    user: sanitizeUser(user),
+    token: signToken(user._id.toString()),
   };
 };
 
 export const loginUser = async ({ email, password }) => {
-  const user = await User.findOne({ email }).select("+password");
-  if (!user) {
-    const err = new Error("Invalid credentials");
-    err.statusCode = 401;
-    throw err;
+  if (!emailRegex.test(email || "") || !password) {
+    throw createError("Invalid email or password", 400);
   }
 
-  const isMatch = await bcrypt.compare(password, user.password);
-  if (!isMatch) {
-    const err = new Error("Invalid credentials");
-    err.statusCode = 401;
-    throw err;
+  const user = await User.findOne({ email: email.toLowerCase() }).select(
+    "+password"
+  );
+
+  if (!user) {
+    throw createError("Invalid email or password", 401);
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, user.password);
+
+  if (!isPasswordValid) {
+    throw createError("Invalid email or password", 401);
   }
 
   return {
-    id: user._id,
-    name: user.name,
-    email: user.email,
-    token: generateToken(user._id),
+    user: sanitizeUser(user),
+    token: signToken(user._id.toString()),
   };
 };

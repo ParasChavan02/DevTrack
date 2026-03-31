@@ -1,4 +1,12 @@
+import mongoose from "mongoose";
+import { Task } from "../tasks/task.model.js";
 import { FocusSession } from "./focus.model.js";
+
+const createError = (message, statusCode) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
 
 export const startSession = async (userId, taskId) => {
   const activeSession = await FocusSession.findOne({
@@ -7,12 +15,22 @@ export const startSession = async (userId, taskId) => {
   });
 
   if (activeSession) {
-    const err = new Error("Active focus session already exists");
-    err.statusCode = 400;
-    throw err;
+    throw createError("Active focus session already exists", 400);
   }
 
-  return await FocusSession.create({
+  if (taskId) {
+    if (!mongoose.Types.ObjectId.isValid(taskId)) {
+      throw createError("Invalid task id", 400);
+    }
+
+    const task = await Task.findOne({ _id: taskId, user: userId });
+
+    if (!task) {
+      throw createError("Task not found", 404);
+    }
+  }
+
+  return FocusSession.create({
     user: userId,
     task: taskId,
     startTime: new Date(),
@@ -26,24 +44,21 @@ export const endSession = async (userId) => {
   });
 
   if (!session) {
-    const err = new Error("No active focus session");
-    err.statusCode = 400;
-    throw err;
+    throw createError("No active focus session", 400);
   }
 
   const endTime = new Date();
-  const duration =
-    Math.round((endTime - session.startTime) / 60000);
+  const duration = Math.round((endTime - session.startTime) / 60000);
 
   session.endTime = endTime;
   session.duration = duration;
   session.isActive = false;
 
-  return await session.save();
+  return session.save();
 };
 
 export const getSessions = async (userId) => {
-  return await FocusSession.find({ user: userId }).sort({
-    createdAt: -1,
-  });
+  return FocusSession.find({ user: userId })
+    .populate("task", "title status priority")
+    .sort({ createdAt: -1 });
 };

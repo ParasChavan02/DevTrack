@@ -1,46 +1,40 @@
-import {
-  createTask,
-  getTasks,
-  updateTask,
-  deleteTask,
-} from "./task.service.js";
+import { createTask, deleteTask, getTasks, updateTask } from "./task.service.js";
 
-export const create = async (req, res, next) => {
-  try {
-    const task = await createTask(req.user._id, req.body);
-    res.status(201).json({ success: true, data: task });
-  } catch (err) {
-    next(err);
-  }
-};
-
-export const list = async (req, res, next) => {
+export const listTasks = async (req, res, next) => {
   try {
     const tasks = await getTasks(req.user._id);
-    res.json({ success: true, data: tasks });
-  } catch (err) {
-    next(err);
+    return res.status(200).json({ success: true, data: tasks });
+  } catch (error) {
+    return next(error);
   }
 };
 
-export const update = async (req, res, next) => {
+export const createTaskHandler = async (req, res, next) => {
   try {
-    const task = await updateTask(
-      req.user._id,
-      req.params.id,
-      req.body
-    );
-    res.json({ success: true, data: task });
-  } catch (err) {
-    next(err);
+    const task = await createTask(req.user._id, req.body);
+    return res.status(201).json({ success: true, data: task });
+  } catch (error) {
+    return next(error);
   }
 };
 
-export const remove = async (req, res, next) => {
+export const updateTaskHandler = async (req, res, next) => {
+  try {
+    const task = await updateTask(req.user._id, req.params.id, req.body);
+    return res.status(200).json({ success: true, data: task });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const deleteTaskHandler = async (req, res, next) => {
   try {
     await deleteTask(req.user._id, req.params.id);
-    res.json({ success: true, message: "Task deleted" });
-  } catch (err) {
-    next(err);
+    return res.status(200).json({
+      success: true,
+      message: "Task deleted successfully",
+    });
+  } catch (error) {
+    return next(error);
   }
 };

@@ -6,8 +6,11 @@ const startServer = async () => {
   await connectDB();
 
   app.listen(env.port, () => {
-    console.log(`🚀 Server running on port ${env.port}`);
+    console.log(`DevTrack API listening on port ${env.port}`);
   });
 };
 
-startServer();
+startServer().catch((error) => {
+  console.error("Failed to start DevTrack API", error);
+  process.exit(1);
+});

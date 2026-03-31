@@ -18,9 +18,11 @@ const focusSchema = new mongoose.Schema(
     },
     endTime: {
       type: Date,
+      default: null,
     },
     duration: {
-      type: Number, // minutes
+      type: Number,
+      min: 0,
     },
     isActive: {
       type: Boolean,

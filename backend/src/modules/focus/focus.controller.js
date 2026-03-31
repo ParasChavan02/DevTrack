@@ -1,15 +1,8 @@
-import {
-  startSession,
-  endSession,
-  getSessions,
-} from "./focus.service.js";
+import { endSession, getSessions, startSession } from "./focus.service.js";
 
 export const start = async (req, res, next) => {
   try {
-    const session = await startSession(
-      req.user._id,
-      req.body.taskId
-    );
+    const session = await startSession(req.user._id, req.body.taskId);
     res.status(201).json({ success: true, data: session });
   } catch (err) {
     next(err);

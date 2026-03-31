@@ -1,6 +1,6 @@
 import express from "express";
 import { protect } from "../../middlewares/auth.middleware.js";
-import { start, end, list } from "./focus.controller.js";
+import { end, list, start } from "./focus.controller.js";
 
 const router = express.Router();
 

@@ -1,19 +1,18 @@
 import express from "express";
 import { protect } from "../../middlewares/auth.middleware.js";
 import {
-  create,
-  list,
-  update,
-  remove,
+  createTaskHandler,
+  deleteTaskHandler,
+  listTasks,
+  updateTaskHandler,
 } from "./task.controller.js";
 
 const router = express.Router();
 
 router.use(protect);
-
-router.post("/", create);
-router.get("/", list);
-router.patch("/:id", update);
-router.delete("/:id", remove);
+router.get("/", listTasks);
+router.post("/", createTaskHandler);
+router.patch("/:id", updateTaskHandler);
+router.delete("/:id", deleteTaskHandler);
 
 export default router;
